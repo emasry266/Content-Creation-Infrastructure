@@ -1,0 +1,62 @@
+# اختبارات واجهة أندرويد (Espresso) على محاكي حقيقي جوه جيت هاب
+# محتاج مشروع أندرويد فيه اختبارات في app/src/androidTest/
+name: اختبارات واجهة أندرويد
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "app/**"
+      - ".github/workflows/qa-android-ui.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  ui-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: تنزيل الكود
+        uses: actions/checkout@v4
+
+      - name: هل فيه مشروع أندرويد؟
+        id: check
+        run: |
+          if [ -f ./gradlew ] && [ -d ./app/src/androidTest ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::مفيش مشروع أندرويد أو مفيش اختبارات androidTest — القالب جاهز للنسخ."
+          fi
+
+      - name: تجهيز Java 17
+        if: steps.check.outputs.found == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: تفعيل كاش Gradle
+        if: steps.check.outputs.found == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*') }}
+
+      - name: تشغيل الاختبارات على محاكي
+        if: steps.check.outputs.found == 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          script: ./gradlew connectedDebugAndroidTest
+
+      - name: رفع تقرير الاختبارات
+        if: always() && steps.check.outputs.found == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-test-report
+          path: "**/build/reports/androidTests/**"
+          retention-days: 30

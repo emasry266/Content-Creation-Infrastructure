@@ -1,0 +1,41 @@
+# فحص مشاكل الوصول accessibility (axe-core عبر pa11y)
+name: فحص الوصول (axe)
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "اللينك المطلوب فحصه"
+        required: true
+        default: "https://example.com"
+
+permissions:
+  contents: read
+
+jobs:
+  a11y:
+    runs-on: ubuntu-latest
+    steps:
+      - name: تنزيل الكود
+        uses: actions/checkout@v4
+
+      - name: تجهيز Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: تثبيت pa11y
+        run: npm install -g pa11y
+
+      - name: تشغيل الفحص
+        run: |
+          mkdir -p output/qa
+          pa11y "${{ inputs.url }}" --standard WCAG2AA --reporter html > output/qa/accessibility.html || true
+          pa11y "${{ inputs.url }}" --standard WCAG2AA --reporter cli | tee output/qa/accessibility.txt || true
+
+      - name: رفع التقرير
+        uses: actions/upload-artifact@v4
+        with:
+          name: accessibility-report
+          path: output/qa/
+          retention-days: 30

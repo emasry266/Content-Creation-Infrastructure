@@ -1,0 +1,42 @@
+# فحص صفحات موقع بالصور (Playwright)
+# بيفتح كل لينك، بيصوّره، وبيقول لو فيه أخطاء JavaScript أو صفحات مش بتحمّل.
+name: فحص الصفحات (Playwright)
+
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: "اللينكات (افصل بينها بمسافة)"
+        required: true
+        default: "https://example.com"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: تنزيل الكود
+        uses: actions/checkout@v4
+
+      - name: تجهيز Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: تثبيت Playwright
+        run: |
+          npm install playwright
+          npx playwright install --with-deps chromium
+
+      - name: تشغيل الفحص
+        run: node QA/playwright-check.mjs ${{ inputs.urls }}
+
+      - name: رفع الصور والتقرير
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages-report
+          path: output/qa/
+          retention-days: 30

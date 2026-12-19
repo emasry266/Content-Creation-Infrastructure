@@ -1,0 +1,121 @@
+# بناء برنامج ويندوز تلقائي — GitHub Actions
+# بيبني exe واحد من مشروع Python (PyInstaller)، وكمان يدعم C# / .NET لو موجود.
+# انسخ الملف ده لمشروعك جوه .github/workflows/
+
+name: بناء برنامج ويندوز
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "Windows/**"
+      - "*.py"
+      - "*.csproj"
+      - ".github/workflows/windows-build.yml"
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build-python:
+    name: بناء exe من Python
+    runs-on: windows-latest
+
+    steps:
+      - name: تنزيل الكود
+        uses: actions/checkout@v4
+
+      - name: تجهيز Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: هل فيه مشروع Python؟
+        id: check
+        shell: bash
+        run: |
+          if ls *.py >/dev/null 2>&1; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::مفيش ملف .py في الجذر — الـworkflow جاهز للنسخ لمشروعك."
+          fi
+
+      - name: تثبيت المكتبات
+        if: steps.check.outputs.found == 'true'
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          fi
+          pip install pyinstaller
+
+      - name: بناء exe واحد
+        if: steps.check.outputs.found == 'true'
+        shell: bash
+        run: |
+          MAIN="$(ls *.py | head -1)"
+          echo "بنبني: $MAIN"
+          pyinstaller --onefile --noconsole --name App "$MAIN"
+
+      - name: رفع الملف كـArtifact
+        if: steps.check.outputs.found == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: dist/*.exe
+          retention-days: 30
+
+      - name: رفع الملف على Release
+        if: steps.check.outputs.found == 'true' && github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.exe
+
+  build-dotnet:
+    name: بناء exe من C# / .NET
+    runs-on: windows-latest
+
+    steps:
+      - name: تنزيل الكود
+        uses: actions/checkout@v4
+
+      - name: تجهيز .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: هل فيه مشروع C#؟
+        id: check
+        shell: bash
+        run: |
+          if ls *.csproj >/dev/null 2>&1; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::مفيش ملف .csproj في الجذر — اتخطّينا بناء .NET."
+          fi
+
+      - name: بناء نسخة ويندوز مستقلة
+        if: steps.check.outputs.found == 'true'
+        shell: bash
+        run: |
+          PROJ="$(ls *.csproj | head -1)"
+          dotnet publish "$PROJ" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o dist-dotnet
+
+      - name: رفع الملف كـArtifact
+        if: steps.check.outputs.found == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-dotnet
+          path: dist-dotnet/**
+          retention-days: 30
+
+      - name: رفع الملف على Release
+        if: steps.check.outputs.found == 'true' && github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist-dotnet/**

@@ -1,0 +1,45 @@
+# فحص سرعة وأداء أي لينك تلقائيًا (Lighthouse)
+name: فحص السرعة (Lighthouse)
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "اللينك المطلوب فحصه"
+        required: true
+        default: "https://example.com"
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    steps:
+      - name: تنزيل الكود
+        uses: actions/checkout@v4
+
+      - name: تجهيز Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: تثبيت Lighthouse
+        run: npm install -g lighthouse
+
+      - name: تشغيل الفحص
+        run: |
+          mkdir -p output/qa
+          lighthouse "${{ inputs.url }}" \
+            --output html --output json \
+            --output-path output/qa/lighthouse \
+            --chrome-flags="--headless --no-sandbox" \
+            --only-categories=performance,accessibility,best-practices,seo \
+            --quiet || true
+
+      - name: رفع التقرير
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-report
+          path: output/qa/lighthouse.report.*
+          retention-days: 30
