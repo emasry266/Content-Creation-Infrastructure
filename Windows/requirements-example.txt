@@ -1,0 +1,5 @@
+# مثال لمكتبات مشروع Python — انسخه لـ requirements.txt في مشروعك
+# (شيل اللي مش محتاجه، وضيف اللي بتستخدمه)
+requests
+pillow
+python-dotenv
