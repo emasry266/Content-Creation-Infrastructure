@@ -1,0 +1,30 @@
+// ============================================================
+// مثال توقيع APK — انسخ الجزء ده جوه app/build.gradle
+// الأسرار بتيجي من GitHub Secrets وقت البناء، مش من ملفات المستودع.
+// ============================================================
+
+android {
+    ...
+    signingConfigs {
+        release {
+            // المسار والمفاتيح بتيجي من الـworkflow وقت البناء
+            storeFile file(System.getenv("KEYSTORE_PATH") ?: "release.jks")
+            storePassword System.getenv("KEYSTORE_PASSWORD") ?: ""
+            keyAlias System.getenv("KEY_ALIAS") ?: ""
+            keyPassword System.getenv("KEY_PASSWORD") ?: ""
+        }
+    }
+
+    buildTypes {
+        release {
+            // لو مفيش أسرار، البناء يفضل شغال بنسخة debug بدل ما يفشل
+            signingConfig System.getenv("KEYSTORE_PATH") != null
+                ? signingConfigs.release
+                : signingConfigs.debug
+            minifyEnabled false
+        }
+    }
+}
+
+// ملاحظة: لو مشروعك بيستخدم Kotlin DSL (build.gradle.kts)، نفس الفكرة:
+// signingConfig = if (System.getenv("KEYSTORE_PATH") != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
