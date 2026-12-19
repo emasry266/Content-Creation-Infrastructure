@@ -1,0 +1,40 @@
+# ===== أسرار ومفاتيح: عمرها ما تترفع =====
+.env
+.env.*
+*.key
+*.pem
+*secret*
+*token*
+credentials.json
+
+# ===== مخرجات وملفات كبيرة =====
+output/
+outputs/
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.m4a
+*.onnx
+*.ckpt
+*.safetensors
+models/
+
+# ===== بايثون =====
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# ===== نظام التشغيل =====
+.DS_Store
+Thumbs.db
+
+# ===== مخرجات بناء أندرويد وويندوز =====
+build/
+dist/
+dist-dotnet/
+*.apk
+*.aab
+*.jks
+*.keystore
